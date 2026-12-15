@@ -1,10 +1,8 @@
 #include "../crypto/sha512.h"
-#include "py_common.h"
+#include "../python/py_common.h"
 #include <zx.h>
 
-/* MT19937, with Python's little-endian array initialization for integer
-   seeds. Keep the 624 words on the Python object between draws. */
-#define MT_SIZE 624
+#include "../statistics/mt19937.h"
 
 typedef struct {
   Value words;
@@ -19,33 +17,13 @@ static uint32_t word_at(RngState *r, int i) {
 }
 
 static void rng_seed_words(RngState *r, const uint32_t *key, size_t length) {
-  uint32_t state[MT_SIZE];
-  state[0] = 19650218;
-  for (int i = 1; i < MT_SIZE; i++) {
-    uint32_t last = state[i - 1];
-    state[i] = 1812433253U * (last ^ (last >> 30)) + i;
-  }
-  unsigned i = 1, j = 0;
-  for (int pass = 0; pass < 2; pass++) {
-    size_t rounds = pass ? MT_SIZE - 1 : length > MT_SIZE ? length : MT_SIZE;
-    for (size_t step = 0; step < rounds; step++) {
-      uint32_t prev = state[i - 1];
-      uint32_t factor = pass ? 1566083941U : 1664525U;
-      uint32_t delta = pass ? 0U - i : key[j] + j;
-      state[i] = (state[i] ^ ((prev ^ (prev >> 30)) * factor)) + delta;
-      if (++i == MT_SIZE) {
-        state[0] = state[MT_SIZE - 1];
-        i = 1;
-      }
-      j = (j + 1) % length;
-    }
-  }
-  state[0] = 0x80000000U;
+  uint32_t state[ZIRAN_MT_WORDS];
+  ziran_mt_seed(state, key, length);
   r->words = zx_array();
-  for (int k = 0; k < MT_SIZE; k++) {
+  for (int k = 0; k < ZIRAN_MT_WORDS; k++) {
     zx_set(r->words, k, state[k]);
   }
-  r->index = MT_SIZE;
+  r->index = ZIRAN_MT_WORDS;
   r->has_gauss = 0;
   r->gauss_next = 0;
 }
@@ -66,23 +44,18 @@ static uint32_t rng_next32(RngState *r) {
   if (r->system) {
     return system_word();
   }
-  if (r->index >= MT_SIZE) {
-    for (int i = 0; i < MT_SIZE; i++) {
-      uint32_t pair =
-          (word_at(r, i) & 0x80000000U) | (word_at(r, (i + 1) % MT_SIZE) & 0x7fffffffU);
-      uint32_t next = word_at(r, (i + 397) % MT_SIZE) ^ (pair >> 1);
-      if (pair & 1) {
-        next ^= 0x9908b0dfU;
-      }
-      zx_set(r->words, i, next);
+  if (r->index >= ZIRAN_MT_WORDS) {
+    uint32_t state[ZIRAN_MT_WORDS];
+    for (int i = 0; i < ZIRAN_MT_WORDS; i++) {
+      state[i] = word_at(r, i);
+    }
+    ziran_mt_twist(state);
+    for (int i = 0; i < ZIRAN_MT_WORDS; i++) {
+      zx_set(r->words, i, state[i]);
     }
     r->index = 0;
   }
-  uint32_t x = word_at(r, r->index++);
-  x ^= x >> 11;
-  x ^= (x << 7) & 0x9d2c5680U;
-  x ^= (x << 15) & 0xefc60000U;
-  return x ^ (x >> 18);
+  return ziran_mt_temper(word_at(r, r->index++));
 }
 
 static uint64_t rng_bits(RngState *r, int bits) {
@@ -540,24 +513,25 @@ static Value rng_restore(Value self, Value args) {
   Value state = zx_get(args, 0), version = zx_get(state, 0), entries = zx_get(state, 1),
         spare = zx_get(state, 2);
   if (zx_length(state) != 3 || (!zx_equal(version, 2) && !zx_equal(version, 3)) ||
-      zx_length(entries) != MT_SIZE + 1) {
+      zx_length(entries) != ZIRAN_MT_WORDS + 1) {
     py_throw("ValueError", "invalid state vector");
   }
   Value words = zx_array();
-  for (int i = 0; i <= MT_SIZE; i++) {
+  for (int i = 0; i <= ZIRAN_MT_WORDS; i++) {
     double v = zx_number(zx_get(entries, i));
-    if (i < MT_SIZE && zx_equal(version, 2) && v < 0) {
+    if (i < ZIRAN_MT_WORDS && zx_equal(version, 2) && v < 0) {
       v += 4294967296.0;
     }
-    if (v != floor(v) || v < 0 || v > (i == MT_SIZE ? 624.0 : 4294967295.0)) {
+    if (v != floor(v) || v < 0 ||
+        v > (i == ZIRAN_MT_WORDS ? ZIRAN_MT_WORDS : 4294967295.0)) {
       py_throw("ValueError", "invalid state");
     }
-    if (i < MT_SIZE) {
+    if (i < ZIRAN_MT_WORDS) {
       zx_set(words, i, v);
     }
   }
   zx_set(self, "_s", words);
-  zx_set(self, "_index", zx_get(entries, MT_SIZE));
+  zx_set(self, "_index", zx_get(entries, ZIRAN_MT_WORDS));
   zx_set(self, "_hg", zx_bool(!py_absent(spare)));
   zx_set(self, "_gn", py_absent(spare) ? zx(0) : spare);
   return zx_null();

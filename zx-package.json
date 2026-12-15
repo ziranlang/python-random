@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "ziran/python-random",
+  "license": "BSD-3-Clause",
+  "description": "Python interfaces for random.",
+  "dependencies": {
+    "ziran/crypto": "ae7a4cf17ef8646d3d190fed5d35d2b274052249",
+    "ziran/python": "fdb2dcc7080e6e6177c0bc1f550f3ac6fb334f2d",
+    "ziran/statistics": "9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
+  },
+  "entries": {
+    "random": {
+      "source": "random.c",
+      "kind": "library"
+    }
+  },
+  "assets": [
+    "LICENSE"
+  ]
+}
