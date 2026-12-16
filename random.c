@@ -209,20 +209,42 @@ static zx_value rng_random_fn(zx_value self, zx_value args) {
   return zxv_number(v);
 }
 
+static Value draw_arg(Value args, const char *name) {
+  const char *const names[] = {name};
+  Value kw;
+  size_t n = py_split_args(args, &kw);
+  if (n > 1) {
+    py_throw("TypeError", "expected one argument");
+  }
+  py_validate_keywords(kw, n, names, 1);
+  return py_require_arg(args, n, 0, kw, name);
+}
+
+static double draw_size(Value args, const char *name) {
+  Value value = draw_arg(args, name);
+  if (zx_equal(zxv_typeof(value), "boolean")) {
+    return zx_truth(value) ? 1 : 0;
+  }
+  if (!zxv_is_number(value) || floor(zx_number(value)) != zx_number(value)) {
+    py_throw("TypeError", "expected an integer");
+  }
+  return zx_number(value);
+}
+
 static zx_value rng_getrandbits(zx_value self, zx_value args) {
-  int k = (int)zxv_as_number(zxv_get(args, zxv_number(0)));
-  if (k < 0) {
+  double bits = draw_size(args, "k");
+  if (bits < 0) {
     py_throw("ValueError", "number of bits must be non-negative");
   }
-  if (k == 0) {
+  if (bits == 0) {
     return zxv_number(0);
   }
-  if (k > 53) {
+  if (bits > 53) {
     py_throw("OverflowError", "getrandbits result exceeds exact number precision");
   }
   RngState r;
   rng_load(self, &r);
-  uint64_t v = rng_bits(&r, k);
+  uint64_t v = rng_bits(&r, (int)bits);
   rng_save(self, &r);
   return zxv_number((double)v);
 }
@@ -316,17 +338,57 @@ static zx_value rng_expovariate(zx_value self, zx_value args) {
   return zxv_number(-log(u) / lambd);
 }
 
-static zx_value rng_choice(zx_value self, zx_value args) {
-  zx_value seq = py_to_array(zxv_get(args, zxv_number(0)));
-  size_t len = (size_t)zxv_length(seq);
-  if (len == 0) {
+/* choice indexes the original sequence. Materializing arbitrary iterables
+ * would consume generators, choose dictionary keys and expand large ranges. */
+static Value rng_choice(Value self, Value args) {
+  Value seq = draw_arg(args, "seq");
+  if (py_absent(seq)) {
+    py_throw("TypeError", "object of type 'NoneType' has no len()");
+  }
+  if (zxv_is_string(seq)) {
+    seq = py_to_array(seq); // Index Unicode code points, not UTF-16 units.
+  }
+  int indexed = !py_absent(zx_get(seq, "__len__"));
+  int mapping = !indexed && py_is_map(seq);
+  double size;
+  if (indexed) {
+    size = zx_number(zx_method(seq, "__len__"));
+  } else if (zxv_is_array(seq) || py_is_bytes(seq)) {
+    size = zx_length(seq);
+  } else if (zxv_is_number(zx_get(seq, "size"))) {
+    size = zx_number(zx_get(seq, "size"));
+  } else {
+    py_throw("TypeError", "expected a sequence with a length");
+  }
+  if (size < 0) {
+    py_throw("ValueError", "__len__() should return >= 0");
+  }
+  if (size == 0) {
     py_throw("IndexError", "Cannot choose from an empty sequence");
+  }
+  if (size != floor(size)) {
+    py_throw("TypeError", "expected integer length");
+  }
+  if (size > 9007199254740992.0) {
+    py_throw("OverflowError", "sequence length exceeds exact number precision");
   }
   RngState r;
   rng_load(self, &r);
-  size_t idx = (size_t)rng_below(&r, len);
+  Value index = zxv_number((double)rng_below(&r, (uint64_t)size));
   rng_save(self, &r);
-  return zxv_get(seq, zxv_number((double)idx));
+  if (indexed && !py_absent(zx_get(seq, "__getitem__"))) {
+    return zx_method(seq, "__getitem__", index);
+  }
+  if (mapping) {
+    if (!zx_truth(zx_method(seq, "has", index))) {
+      py_throw_val("KeyError", index);
+    }
+    return zx_method(seq, "get", index);
+  }
+  if (!zxv_is_array(seq) && !py_is_bytes(seq)) {
+    py_throw("TypeError", "object is not subscriptable");
+  }
+  return zx_get(seq, index);
 }
 
 static zx_value rng_choices(zx_value self, zx_value args) {
@@ -498,7 +560,7 @@ static Value rng_sample(Value self, Value args) {
 static Value rng_state(Value self, Value args) {
   (void)args;
   if (zx_truth(zx_get(self, "_system"))) {
-    py_throw("NotImplementedError", "System entropy source does not have state");
+    py_throw("NotImplementedError", "System entropy source does not have state.");
   }
   Value words = zx_method(zx_get(self, "_s"), "slice", 0);
   zx_method(words, "push", zx_get(self, "_index"));
@@ -508,7 +570,7 @@ static Value rng_state(Value self, Value args) {
 
 static Value rng_restore(Value self, Value args) {
   if (zx_truth(zx_get(self, "_system"))) {
-    py_throw("NotImplementedError", "System entropy source does not have state");
+    py_throw("NotImplementedError", "System entropy source does not have state.");
   }
   Value state = zx_get(args, 0), version = zx_get(state, 0), entries = zx_get(state, 1),
         spare = zx_get(state, 2);
@@ -538,10 +600,16 @@ static Value rng_restore(Value self, Value args) {
 }
 
 static Value rng_randbytes(Value self, Value args) {
-  int n = (int)zx_number(zx_get(args, 0));
-  if (n < 0) {
-    py_throw("ValueError", "negative count");
+  double count = draw_size(args, "n");
+  if (count < 0) {
+    py_throw("ValueError", zx_truth(zx_get(self, "_system"))
+                               ? "negative argument not allowed"
+                               : "number of bits must be non-negative");
   }
+  if (count > 2147483647) {
+    py_throw("OverflowError", "byte count exceeds buffer capacity");
+  }
+  int n = (int)count;
   Value bytes = zxv_new_bytes(zx(n));
   RngState r;
   rng_load(self, &r);

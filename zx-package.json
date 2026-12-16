@@ -2,15 +2,20 @@
   "format": 1,
   "name": "ziran/python-random",
   "license": "BSD-3-Clause",
-  "description": "Python interfaces for random.",
+  "description": "Python interfaces for random and secrets.",
   "dependencies": {
-    "ziran/crypto": "ae7a4cf17ef8646d3d190fed5d35d2b274052249",
-    "ziran/python": "fdb2dcc7080e6e6177c0bc1f550f3ac6fb334f2d",
+    "ziran/crypto": "832a32f962e147446804d0b8b7b288ef39e4e1b6",
+    "ziran/python": "ad7180871d874ad1e3f39695b80fbfff0e49d6f8",
+    "ziran/python-binascii": "e4a68e38432b75059bc33520cd4e65897fca47d1",
     "ziran/statistics": "9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
   },
   "entries": {
     "random": {
       "source": "random.c",
+      "kind": "library"
+    },
+    "secrets": {
+      "source": "secrets.c",
       "kind": "library"
     }
   },
