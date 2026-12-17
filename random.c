@@ -171,7 +171,7 @@ static zx_value rng_seed(zx_value self, zx_value args) {
   if (py_absent(a)) {
     seed = (uint64_t)system_word() << 32;
     seed |= system_word();
-  } else if (zxv_is_number(a)) {
+  } else if (zxv_is_number(a) || py_is_float(a)) {
     double value = zx_number(a);
     seed = floor(value) == value && fabs(value) < 18446744073709551616.0
                ? (uint64_t)fabs(value)
