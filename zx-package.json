@@ -6,7 +6,7 @@
   "dependencies": {
     "ziran/crypto": "249c5a5790fb3a135661d3b5e0283ffda6568e94",
     "ziran/python": "350435a7f7f9b61b40a814468f15824c1016dc76",
-    "ziran/python-binascii": "da10b94bbb9140b80bf9f17f31e52b405af46e45",
+    "ziran/python-binascii": "2972847e3243f0502fb0655ae86419d809c800df",
     "ziran/statistics": "386cf82d5414a7530ddb270b80633f49b4b0a0a6"
   },
   "entries": {
