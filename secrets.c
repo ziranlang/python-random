@@ -61,8 +61,8 @@ static Value token_text(Value state, Value args) {
 static void zx_module_init(void) {
   Value system_random = zx_import("./random.c", "SystemRandom");
   Value rng = zx_call(system_random);
-  Value hex = zx_import("../python-binascii/binascii.c", "hexlify");
-  Value url = zx_import("../python-binascii/base64.c", "urlsafe_b64encode");
+  Value hex = zx_import("ziran/python-binascii/binascii.c", "hexlify");
+  Value url = zx_import("ziran/python-binascii/base64.c", "urlsafe_b64encode");
   zxv_export("SystemRandom", system_random, "{ (seed?: any): any; VERSION: number }");
   zxv_export("choice", zx_get(rng, "choice"), "(seq: any) => any");
   zxv_export("randbits", zx_get(rng, "getrandbits"), "(k: number) => number");
@@ -75,6 +75,6 @@ static void zx_module_init(void) {
              "(nbytes?: number | null) => string");
   zxv_export("token_urlsafe", zxv_bind(token_text, zx_props("rng", rng, "encode", url)),
              "(nbytes?: number | null) => string");
-  zxv_export("compare_digest", zx_import("../python/hmac.c", "compare_digest"),
+  zxv_export("compare_digest", zx_import("ziran/python/hmac.c", "compare_digest"),
              "(a: string | Uint8Array, b: string | Uint8Array) => boolean");
 }
