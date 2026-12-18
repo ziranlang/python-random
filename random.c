@@ -851,49 +851,30 @@ static void zx_module_init(void) {
         system = zxv_bind(random_ctor, zx_bool(1));
   zx_set(ctor, "VERSION", 3);
   zx_set(system, "VERSION", 3);
-  zxv_export("Random", ctor, "{ (seed?: any): any; VERSION: number }");
-  zxv_export("SystemRandom", system, "{ (seed?: any): any; VERSION: number }");
-  zxv_export("getstate", zx_get(inst, "getstate"), "() => any");
-  zxv_export("setstate", zx_get(inst, "setstate"), "(state: any) => null");
-  zxv_export("randbytes", zx_get(inst, "randbytes"), "(n: number) => Uint8Array");
-  zxv_export("triangular", zx_get(inst, "triangular"),
-             "(low?: number, high?: number, mode?: number) => number");
-  zxv_export("lognormvariate", zx_get(inst, "lognormvariate"),
-             "(mu: number, sigma: number) => number");
-  zxv_export("vonmisesvariate", zx_get(inst, "vonmisesvariate"),
-             "(mu: number, kappa: number) => number");
-  zxv_export("binomialvariate", zx_get(inst, "binomialvariate"),
-             "(n?: number, p?: number) => number");
-  zxv_export("paretovariate", zx_get(inst, "paretovariate"),
-             "(alpha: number) => number");
-  zxv_export("gammavariate", zx_get(inst, "gammavariate"),
-             "(alpha: number, beta: number) => number");
-  zxv_export("betavariate", zx_get(inst, "betavariate"),
-             "(alpha: number, beta: number) => number");
-  zxv_export("weibullvariate", zx_get(inst, "weibullvariate"),
-             "(alpha: number, beta: number) => number");
-  zxv_export("seed", zxv_get(inst, zxv_string("seed")),
-             "(a?: any, version?: number) => null");
-  zxv_export("random", zxv_get(inst, zxv_string("random")), "() => number");
-  zxv_export("getrandbits", zxv_get(inst, zxv_string("getrandbits")),
-             "(k: number) => number");
-  zxv_export("randrange", zxv_get(inst, zxv_string("randrange")),
-             "(start: number, stop?: number, step?: number) => number");
-  zxv_export("randint", zxv_get(inst, zxv_string("randint")),
-             "(a: number, b: number) => number");
-  zxv_export("uniform", zxv_get(inst, zxv_string("uniform")),
-             "(a: number, b: number) => number");
-  zxv_export("gauss", zxv_get(inst, zxv_string("gauss")),
-             "(mu?: number, sigma?: number) => number");
-  zxv_export("normalvariate", zxv_get(inst, zxv_string("normalvariate")),
-             "(mu?: number, sigma?: number) => number");
-  zxv_export("expovariate", zxv_get(inst, zxv_string("expovariate")),
-             "(lambd?: number) => number");
-  zxv_export("choice", zxv_get(inst, zxv_string("choice")), "(seq: any) => any");
-  zxv_export("choices", zxv_get(inst, zxv_string("choices")),
-             "(population: any, weights?: any, k?: number, cum_weights?: any) "
-             "=> any[]");
-  zxv_export("shuffle", zxv_get(inst, zxv_string("shuffle")), "(x: any[]) => null");
-  zxv_export("sample", zxv_get(inst, zxv_string("sample")),
-             "(population: any, k: number, counts?: any) => any[]");
+  zxv_export("Random", ctor);
+  zxv_export("SystemRandom", system);
+  zxv_export("getstate", zx_get(inst, "getstate"));
+  zxv_export("setstate", zx_get(inst, "setstate"));
+  zxv_export("randbytes", zx_get(inst, "randbytes"));
+  zxv_export("triangular", zx_get(inst, "triangular"));
+  zxv_export("lognormvariate", zx_get(inst, "lognormvariate"));
+  zxv_export("vonmisesvariate", zx_get(inst, "vonmisesvariate"));
+  zxv_export("binomialvariate", zx_get(inst, "binomialvariate"));
+  zxv_export("paretovariate", zx_get(inst, "paretovariate"));
+  zxv_export("gammavariate", zx_get(inst, "gammavariate"));
+  zxv_export("betavariate", zx_get(inst, "betavariate"));
+  zxv_export("weibullvariate", zx_get(inst, "weibullvariate"));
+  zxv_export("seed", zxv_get(inst, zxv_string("seed")));
+  zxv_export("random", zxv_get(inst, zxv_string("random")));
+  zxv_export("getrandbits", zxv_get(inst, zxv_string("getrandbits")));
+  zxv_export("randrange", zxv_get(inst, zxv_string("randrange")));
+  zxv_export("randint", zxv_get(inst, zxv_string("randint")));
+  zxv_export("uniform", zxv_get(inst, zxv_string("uniform")));
+  zxv_export("gauss", zxv_get(inst, zxv_string("gauss")));
+  zxv_export("normalvariate", zxv_get(inst, zxv_string("normalvariate")));
+  zxv_export("expovariate", zxv_get(inst, zxv_string("expovariate")));
+  zxv_export("choice", zxv_get(inst, zxv_string("choice")));
+  zxv_export("choices", zxv_get(inst, zxv_string("choices")));
+  zxv_export("shuffle", zxv_get(inst, zxv_string("shuffle")));
+  zxv_export("sample", zxv_get(inst, zxv_string("sample")));
 }

@@ -63,18 +63,13 @@ static void zx_module_init(void) {
   Value rng = zx_call(system_random);
   Value hex = zx_import("ziran/python-binascii/binascii.c", "hexlify");
   Value url = zx_import("ziran/python-binascii/base64.c", "urlsafe_b64encode");
-  zxv_export("SystemRandom", system_random, "{ (seed?: any): any; VERSION: number }");
-  zxv_export("choice", zx_get(rng, "choice"), "(seq: any) => any");
-  zxv_export("randbits", zx_get(rng, "getrandbits"), "(k: number) => number");
-  zxv_export("randbelow", zxv_bind(randbelow, rng),
-             "(exclusive_upper_bound: number) => number");
-  zxv_export("DEFAULT_ENTROPY", zx(DEFAULT_ENTROPY), "number");
-  zxv_export("token_bytes", zxv_bind(token_bytes, rng),
-             "(nbytes?: number | null) => Uint8Array");
-  zxv_export("token_hex", zxv_bind(token_text, zx_props("rng", rng, "encode", hex)),
-             "(nbytes?: number | null) => string");
-  zxv_export("token_urlsafe", zxv_bind(token_text, zx_props("rng", rng, "encode", url)),
-             "(nbytes?: number | null) => string");
-  zxv_export("compare_digest", zx_import("ziran/python/hmac.c", "compare_digest"),
-             "(a: string | Uint8Array, b: string | Uint8Array) => boolean");
+  zxv_export("SystemRandom", system_random);
+  zxv_export("choice", zx_get(rng, "choice"));
+  zxv_export("randbits", zx_get(rng, "getrandbits"));
+  zxv_export("randbelow", zxv_bind(randbelow, rng));
+  zxv_export("DEFAULT_ENTROPY", zx(DEFAULT_ENTROPY));
+  zxv_export("token_bytes", zxv_bind(token_bytes, rng));
+  zxv_export("token_hex", zxv_bind(token_text, zx_props("rng", rng, "encode", hex)));
+  zxv_export("token_urlsafe", zxv_bind(token_text, zx_props("rng", rng, "encode", url)));
+  zxv_export("compare_digest", zx_import("ziran/python/hmac.c", "compare_digest"));
 }
