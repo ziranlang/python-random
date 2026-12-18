@@ -7,6 +7,7 @@
     "ziran/crypto": "249c5a5790fb3a135661d3b5e0283ffda6568e94",
     "ziran/python": "350435a7f7f9b61b40a814468f15824c1016dc76",
     "ziran/python-binascii": "2972847e3243f0502fb0655ae86419d809c800df",
+    "ziran/python-compression": "587eef50b79149381ecc13b9edfed6552f7b3e1e",
     "ziran/statistics": "386cf82d5414a7530ddb270b80633f49b4b0a0a6"
   },
   "entries": {
