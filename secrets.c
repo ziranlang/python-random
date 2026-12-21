@@ -1,6 +1,7 @@
 /* CPython 3.13 secrets uses SystemRandom for every draw. Keep the distribution
  * and host entropy source in random.c and share the binary codecs and HMAC. */
 #include "../python/py_common.h"
+#include "../python/py_text.h"
 #include <zx.h>
 
 #define DEFAULT_ENTROPY 32
@@ -70,6 +71,7 @@ static void zx_module_init(void) {
   zxv_export("DEFAULT_ENTROPY", zx(DEFAULT_ENTROPY));
   zxv_export("token_bytes", zxv_bind(token_bytes, rng));
   zxv_export("token_hex", zxv_bind(token_text, zx_props("rng", rng, "encode", hex)));
-  zxv_export("token_urlsafe", zxv_bind(token_text, zx_props("rng", rng, "encode", url)));
+  zxv_export("token_urlsafe",
+             zxv_bind(token_text, zx_props("rng", rng, "encode", url)));
   zxv_export("compare_digest", zx_import("ziran/python/hmac.c", "compare_digest"));
 }

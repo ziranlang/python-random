@@ -1,5 +1,6 @@
 #include "../crypto/sha512.h"
 #include "../python/py_common.h"
+#include "../python/py_text.h"
 #include <zx.h>
 
 #include "../statistics/mt19937.h"
@@ -562,8 +563,8 @@ static Value rng_state(Value self, Value args) {
   if (zx_truth(zx_get(self, "_system"))) {
     py_throw("NotImplementedError", "System entropy source does not have state.");
   }
-  Value words = zx_method(zx_get(self, "_s"), "slice", 0);
-  zx_method(words, "push", zx_get(self, "_index"));
+  Value words = py_list_copy(zx_get(self, "_s"));
+  zxv_append(words, zx_get(self, "_index"));
   Value spare = zx_truth(zx_get(self, "_hg")) ? zx_get(self, "_gn") : zx_null();
   return py_tuple_from_array(zx_list(3, py_tuple_from_array(words), spare));
 }

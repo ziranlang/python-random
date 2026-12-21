@@ -8,7 +8,8 @@
     "ziran/python": "3654fcdbe499f493b7651ea362b1787a01027e31",
     "ziran/python-binascii": "37bf40265416e3ace13f908af7381ff5f309e42d",
     "ziran/python-compression": "87b356c4e0b18f375f3cc2dd4d03c765ae4a242d",
-    "ziran/statistics": "386cf82d5414a7530ddb270b80633f49b4b0a0a6"
+    "ziran/statistics": "386cf82d5414a7530ddb270b80633f49b4b0a0a6",
+    "ziran/text": "d07db29b1343f3fdb69b26e3ead0d6d5de33a12b"
   },
   "entries": {
     "random": {
