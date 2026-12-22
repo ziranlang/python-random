@@ -1,5 +1,9 @@
 // Generated from the ZX01 image descriptor table.
-export declare function compare_digest(...args: any[]): any;
+export declare function compare_digest(
+  arg0: string | Uint8Array,
+  arg1: string | Uint8Array,
+  ...args: any[]
+): boolean;
 
 export declare function token_urlsafe(...args: any[]): any;
 
