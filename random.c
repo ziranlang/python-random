@@ -852,6 +852,7 @@ static void zx_module_init(void) {
         system = zxv_bind(random_ctor, zx_bool(1));
   zx_set(ctor, "VERSION", 3);
   zx_set(system, "VERSION", 3);
+  zxv_type_source("export declare const SystemRandom: any;\n");
   zxv_export("Random", ctor);
   zxv_export("SystemRandom", system);
   zxv_export("getstate", zx_get(inst, "getstate"));
