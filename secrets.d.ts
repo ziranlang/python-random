@@ -7,10 +7,10 @@ export declare function token_hex(...args: any[]): any;
 
 export declare function token_bytes(...args: any[]): any;
 
-export const DEFAULT_ENTROPY: number;
+export declare const DEFAULT_ENTROPY: number;
 
 export declare function randbelow(...args: any[]): any;
 
-export const randbits: any;
-export const choice: any;
-export const SystemRandom: any;
+export declare const randbits: any;
+export declare const choice: any;
+export declare const SystemRandom: any;
