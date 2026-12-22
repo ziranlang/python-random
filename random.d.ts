@@ -23,7 +23,5 @@ export declare const triangular: any;
 export declare const randbytes: any;
 export declare const setstate: any;
 export declare const getstate: any;
-
-export declare function SystemRandom(...args: any[]): number;
-
+export declare const SystemRandom: any;
 export declare const Random: any;
