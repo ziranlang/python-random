@@ -4,10 +4,10 @@
   "license": "BSD-3-Clause",
   "description": "Python interfaces for random and secrets.",
   "dependencies": {
-    "ziran/crypto": "4d1f43a1d64f7f5aadc4a33423eb2f5f87be0270",
-    "ziran/python": "93a698db5b7e4aba19086c047ad27a6e32f2c03b",
-    "ziran/python-binascii": "af26cad9c1fdaa288d3d20ea797d8ed69ec0050e",
-    "ziran/python-compression": "210c1f5172c543c8616d725078ff4392401119d2",
+    "ziran/crypto": "743048fdb99212d783e1654e9c6311ef458f58c2",
+    "ziran/python": "61e8538bd261d94b87c034df789d83f8c10780bc",
+    "ziran/python-binascii": "7fdb2ef52de473b7bef721ec18a5d933e3a17a42",
+    "ziran/python-compression": "ddc76668477a5935570737e5d65ed831698c627d",
     "ziran/statistics": "c7901fd284b05afbcfdc171655e0c90b47f777c3",
     "ziran/text": "c9e4dc846f76b61e54428ab8efa39a501cc40df9"
   },
