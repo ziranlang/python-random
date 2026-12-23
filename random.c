@@ -465,6 +465,13 @@ static zx_value rng_choices(zx_value self, zx_value args) {
     return zx_array();
   }
   if (plen == 0) {
+    if (py_absent(weights)) {
+      /* CPython takes a number before it looks at the population. */
+      RngState used;
+      rng_load(self, &used);
+      rng_random(&used);
+      rng_save(self, &used);
+    }
     py_throw("IndexError", "list index out of range");
   }
   zx_value out = zxv_array();
