@@ -1,5 +1,5 @@
 #include "../crypto/sha512.h"
-#include "../python/py_common.h"
+#include "../python/py_equal.h"
 #include "../python/py_text.h"
 #include <zx.h>
 
@@ -201,13 +201,53 @@ static zx_value rng_seed(zx_value self, zx_value args) {
   return zxv_null();
 }
 
+/* Python's class of floats, or absent for the other languages. */
+static Value rng_factory, rng_wide;
+
+static Value draw_float(double value) {
+  return zx_equal(zxv_typeof(rng_factory), "function") ? zx_call(rng_factory, value)
+                                                       : zx(value);
+}
+
 static zx_value rng_random_fn(zx_value self, zx_value args) {
   (void)args;
   RngState r;
   rng_load(self, &r);
   double v = rng_random(&r);
   rng_save(self, &r);
-  return zxv_number(v);
+  return draw_float(v);
+}
+
+static int is_big(Value value) {
+  return zx_equal(zxv_typeof(value), "bigint");
+}
+
+static long long draw_integer(Value value) {
+  if (is_big(value)) {
+    char *digits = py_cstr(zxv_to_string(value), NULL);
+    long long number = strtoll(digits, NULL, 10);
+    free(digits);
+    if (number == LLONG_MAX || number == LLONG_MIN) {
+      py_throw("OverflowError", "random integers are limited to 63 bits");
+    }
+    return number;
+  }
+  if (py_is_float(value) || !py_is_real(value)) {
+    py_throw_val("TypeError", zx_join("'", py_type_name(value),
+                                      "' object cannot be interpreted as an integer"));
+  }
+  return (long long)zx_number(value);
+}
+
+/* Python's integers stay exact above 2**53. */
+static Value whole_number(long long value) {
+  if ((value > 9007199254740991LL || value < -9007199254740991LL) &&
+      zx_equal(zxv_typeof(rng_wide), "function")) {
+    char digits[32];
+    snprintf(digits, sizeof digits, "%lld", value);
+    return zx_call(rng_wide, digits);
+  }
+  return zx((double)value);
 }
 
 static Value draw_arg(Value args, const char *name) {
@@ -240,11 +280,23 @@ static zx_value rng_getrandbits(zx_value self, zx_value args) {
   if (bits == 0) {
     return zxv_number(0);
   }
-  if (bits > 53) {
-    py_throw("OverflowError", "getrandbits result exceeds exact number precision");
-  }
   RngState r;
   rng_load(self, &r);
+  if (bits > 53) {
+    if (!zx_equal(zxv_typeof(rng_wide), "function")) {
+      py_throw("OverflowError", "getrandbits result exceeds exact number precision");
+    }
+    /* The first word has the lowest bits. */
+    Value digits = zx("");
+    for (double left = bits; left > 0; left -= 32) {
+      uint32_t word = rng_next32(&r) >> (left < 32 ? 32 - (int)left : 0);
+      char text[16];
+      snprintf(text, sizeof text, "%08x", (unsigned)word);
+      digits = zx_join(text, digits);
+    }
+    rng_save(self, &r);
+    return zx_call(rng_wide, zx_join("0x", digits));
+  }
   uint64_t v = rng_bits(&r, (int)bits);
   rng_save(self, &r);
   return zxv_number((double)v);
@@ -253,16 +305,15 @@ static zx_value rng_getrandbits(zx_value self, zx_value args) {
 static zx_value rng_randrange(zx_value self, zx_value args) {
   zx_value kw;
   size_t n = py_split_args(args, &kw);
-  long long start = (long long)zxv_as_number(py_require_arg(args, n, 0, kw, "start"));
+  long long start = draw_integer(py_require_arg(args, n, 0, kw, "start"));
   zx_value stop_v = py_arg(args, n, 1, kw, "stop", zxv_null());
-  long long step =
-      (long long)zxv_as_number(py_arg(args, n, 2, kw, "step", zxv_number(1)));
+  long long step = draw_integer(py_arg(args, n, 2, kw, "step", zxv_number(1)));
   long long stop = 0;
   if (py_absent(stop_v)) {
     stop = start;
     start = 0;
   } else {
-    stop = (long long)zxv_as_number(stop_v);
+    stop = draw_integer(stop_v);
   }
   if (step == 0) {
     py_throw("ValueError", "zero step for randrange()");
@@ -270,25 +321,29 @@ static zx_value rng_randrange(zx_value self, zx_value args) {
   long long width = stop - start;
   long long count = step > 0 ? (width + step - 1) / step : (width + step + 1) / step;
   if (count <= 0) {
-    py_throw("ValueError", "empty range for randrange()");
+    py_throw_val(
+        "ValueError",
+        py_absent(stop_v)
+            ? zx("empty range for randrange()")
+            : zx_join("empty range in randrange(", zxv_to_string(whole_number(start)),
+                      ", ", zxv_to_string(whole_number(stop)),
+                      step == 1 ? zx("")
+                                : zx_join(", ", zxv_to_string(whole_number(step))),
+                      ")"));
   }
   RngState r;
   rng_load(self, &r);
   uint64_t idx = rng_below(&r, count);
   rng_save(self, &r);
-  return zxv_number((double)(start + (long long)idx * step));
+  return whole_number(start + (long long)idx * step);
 }
 
 static zx_value rng_randint(zx_value self, zx_value args) {
   zx_value kw;
   size_t n = py_split_args(args, &kw);
-  long long a = (long long)zxv_as_number(py_require_arg(args, n, 0, kw, "a"));
-  long long b = (long long)zxv_as_number(py_require_arg(args, n, 1, kw, "b"));
-  if (b < a) {
-    py_throw("ValueError", "empty range for randint()");
-  }
-  return rng_randrange(self,
-                       zxv_list(zxv_number((double)a), zxv_number((double)(b + 1))));
+  long long a = draw_integer(py_require_arg(args, n, 0, kw, "a"));
+  long long b = draw_integer(py_require_arg(args, n, 1, kw, "b"));
+  return rng_randrange(self, zxv_list(whole_number(a), whole_number(b + 1)));
 }
 
 static zx_value rng_uniform(zx_value self, zx_value args) {
@@ -300,7 +355,7 @@ static zx_value rng_uniform(zx_value self, zx_value args) {
   rng_load(self, &r);
   double u = rng_random(&r);
   rng_save(self, &r);
-  return zxv_number(a + (b - a) * u);
+  return draw_float(a + (b - a) * u);
 }
 
 static zx_value rng_gauss(zx_value self, zx_value args) {
@@ -322,7 +377,7 @@ static zx_value rng_gauss(zx_value self, zx_value args) {
     r.has_gauss = 1;
   }
   rng_save(self, &r);
-  return zxv_number(mu + z * sigma);
+  return draw_float(mu + z * sigma);
 }
 
 static zx_value rng_expovariate(zx_value self, zx_value args) {
@@ -336,7 +391,7 @@ static zx_value rng_expovariate(zx_value self, zx_value args) {
   rng_load(self, &r);
   double u = 1.0 - rng_random(&r);
   rng_save(self, &r);
-  return zxv_number(-log(u) / lambd);
+  return draw_float(-log(u) / lambd);
 }
 
 /* choice indexes the original sequence. Materializing arbitrary iterables
@@ -410,7 +465,7 @@ static zx_value rng_choices(zx_value self, zx_value args) {
     return zx_array();
   }
   if (plen == 0) {
-    py_throw("IndexError", "Cannot choose from an empty population");
+    py_throw("IndexError", "list index out of range");
   }
   zx_value out = zxv_array();
   RngState r;
@@ -478,7 +533,12 @@ static zx_value rng_shuffle(zx_value self, zx_value args) {
 static Value rng_sample(Value self, Value args) {
   Value kw;
   size_t n = py_split_args(args, &kw);
-  Value pop = py_to_array(py_require_arg(args, n, 0, kw, "population"));
+  Value given = py_require_arg(args, n, 0, kw, "population");
+  if (py_is_set(given) || py_is_map(given)) {
+    py_throw("TypeError", "Population must be a sequence.  For dicts or sets, use "
+                          "sorted(d).");
+  }
+  Value pop = py_to_array(given);
   double requested = zx_number(py_require_arg(args, n, 1, kw, "k"));
   Value counts = py_arg(args, n, 2, kw, "counts", zx_null());
   size_t len = (size_t)zx_length(pop);
@@ -510,7 +570,7 @@ static Value rng_sample(Value self, Value args) {
     py_throw("TypeError", "sample size must be an integer");
   }
   if (requested < 0 || requested > len) {
-    py_throw("ValueError", "sample larger than population or is negative");
+    py_throw("ValueError", "Sample larger than population or is negative");
   }
   size_t k = (size_t)requested, threshold = 21;
   if (k > 5) {
@@ -800,7 +860,7 @@ static Value rng_distribution(Value ctx, Value args) {
     }
   }
   rng_save(self, &r);
-  return zx(x);
+  return zx_equal(name, "binomialvariate") ? zx(x) : draw_float(x);
 }
 
 static zx_value make_random(zx_value seed_arg, int system) {
@@ -846,7 +906,15 @@ static zx_value random_ctor(zx_value ctx, zx_value args) {
   return make_random(py_arg(args, n, 0, kw, "x", zx_null()), zx_truth(ctx));
 }
 
+static Value python_numeric(Value unused, Value args) {
+  (void)unused;
+  rng_factory = zx_get(args, 0);
+  rng_wide = zx_get(args, 1);
+  return zx_object();
+}
+
 static void zx_module_init(void) {
+  zxv_export("_python_numeric", zxv_bind(python_numeric, zx_undefined()));
   zx_value inst = make_random(zxv_null(), 0);
   Value ctor = zxv_bind(random_ctor, zx_bool(0)),
         system = zxv_bind(random_ctor, zx_bool(1));
