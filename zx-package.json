@@ -5,9 +5,9 @@
   "description": "Python interfaces for random and secrets.",
   "dependencies": {
     "ziran/crypto": "be244e60318d5e6dde7998719ff55b9514898260",
-    "ziran/python": "6033ba89b711ca56d29342271e2b5eb9b815f17e",
-    "ziran/python-binascii": "5c704b99d4c518c48845d9e4d3fe46b2d553c0da",
-    "ziran/python-compression": "57fef61b21a20d953993853a35557f6afa0386bd",
+    "ziran/python": "9ef30174a76fa06f273776b5891464b409363f8a",
+    "ziran/python-binascii": "a0016268bcc30b93fa0a16cd89c72ed54e295314",
+    "ziran/python-compression": "d8236d4c9bd73c409399b3087b1e277fc37e87ac",
     "ziran/statistics": "c7901fd284b05afbcfdc171655e0c90b47f777c3",
     "ziran/text": "c9e4dc846f76b61e54428ab8efa39a501cc40df9"
   },
