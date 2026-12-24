@@ -25,3 +25,5 @@ export declare const setstate: any;
 export declare const getstate: any;
 export declare const SystemRandom: any;
 export declare const Random: any;
+
+export declare function _python_numeric(...args: any[]): any;
