@@ -18,3 +18,5 @@ export declare function randbelow(...args: any[]): any;
 export declare const randbits: any;
 export declare const choice: any;
 export declare const SystemRandom: any;
+
+export declare function _python_numeric(...args: any[]): any;

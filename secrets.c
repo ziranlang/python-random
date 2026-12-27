@@ -60,6 +60,7 @@ static Value token_text(Value state, Value args) {
 }
 
 static void zx_module_init(void) {
+  zxv_export("_python_numeric", zxv_import("./random.c", "_python_numeric"));
   Value system_random = zx_import("./random.c", "SystemRandom");
   Value rng = zx_call(system_random);
   Value hex = zx_import("ziran/python-binascii/binascii.c", "hexlify");
