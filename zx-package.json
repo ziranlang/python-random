@@ -6,8 +6,8 @@
   "dependencies": {
     "ziran/crypto": "58897e6a95d7dbe372ddc97b9a02170c311575b6",
     "ziran/python": "76b15b9b47f3b3c728d69193d1f89e059683e961",
-    "ziran/python-binascii": "27d981704abc55cbca29eb3a396f9aa50f73e1d8",
-    "ziran/python-compression": "70dd8ef87bf98f8b4462bc4b1a8b18b769bcac2f",
+    "ziran/python-binascii": "27e27b5cf5012b2ca06d26e53e5bc4483710156c",
+    "ziran/python-compression": "c0728e31a9ce49f8ed1ae31bc7674c164b1da9d2",
     "ziran/statistics": "82a61972596950c05384da79278e3ba83dd0d4b1",
     "ziran/text": "22cd27196261afe2d3bc5515da2979d1e23b197e"
   },
